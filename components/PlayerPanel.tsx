@@ -30,41 +30,41 @@ export default function PlayerPanel({
   return (
     <Pressable
       style={[
-        styles.container,
+        styles.compactContainer,
         isCurrentPlayer && styles.currentPlayer,
         player.bankrupt && styles.bankruptPlayer
       ]}
       onPress={onPlayerClick}
     >
-      <View style={styles.header}>
-        <View style={styles.playerInfo}>
+      <View style={styles.compactHeader}>
+        <View style={styles.compactPlayerInfo}>
           <View style={[styles.colorIndicator, { backgroundColor: player.color }]} />
           <View>
-            <Text style={styles.playerName}>{player.name}</Text>
-            <Text style={styles.position}>Position: {player.position}</Text>
+            <Text style={styles.compactPlayerName}>{player.name}</Text>
+            <Text style={styles.compactPosition}>Pos: {player.position}</Text>
           </View>
         </View>
         
         {player.inJail && (
-          <View style={styles.jailIndicator}>
-            <Text style={styles.jailText}>JAIL</Text>
+          <View style={styles.compactJailIndicator}>
+            <Text style={styles.compactJailText}>J</Text>
           </View>
         )}
       </View>
 
-      <View style={styles.finances}>
-        <View style={styles.cashRow}>
-          <Text style={styles.cashLabel}>Cash:</Text>
-          <Text style={styles.cashAmount}>${player.cash}</Text>
+      <View style={styles.compactFinances}>
+        <View style={styles.compactCashRow}>
+          <Text style={styles.compactCashLabel}>$</Text>
+          <Text style={styles.compactCashAmount}>{player.cash}</Text>
         </View>
         
-        <View style={styles.netWorthRow}>
-          <Text style={styles.netWorthLabel}>Net Worth:</Text>
-          <View style={styles.netWorthContainer}>
-            <Text style={styles.netWorth}>${player.netWorth}</Text>
+        <View style={styles.compactNetWorthRow}>
+          <Text style={styles.compactNetWorthLabel}>NW:</Text>
+          <View style={styles.compactNetWorthContainer}>
+            <Text style={styles.compactNetWorth}>${player.netWorth}</Text>
             {getNetWorthChangeText() && (
               <Text style={[
-                styles.netWorthChange,
+                styles.compactNetWorthChange,
                 { color: getNetWorthChangeColor() }
               ]}>
                 {getNetWorthChangeText()}
@@ -75,22 +75,22 @@ export default function PlayerPanel({
       </View>
 
       {properties.length > 0 && (
-        <View style={styles.propertiesContainer}>
-          <Text style={styles.propertiesTitle}>Properties ({properties.length})</Text>
-          <View style={styles.propertiesGrid}>
+        <View style={styles.compactPropertiesContainer}>
+          <Text style={styles.compactPropertiesTitle}>Props ({properties.length})</Text>
+          <View style={styles.compactPropertiesGrid}>
             {properties.slice(0, 8).map((property) => (
               <View
                 key={property.id}
                 style={[
-                  styles.propertyRect,
+                  styles.compactPropertyRect,
                   { backgroundColor: property.color || '#64748b' },
-                  property.mortgaged && styles.mortgagedRect
+                  property.mortgaged && styles.compactMortgagedRect
                 ]}
               />
             ))}
             {properties.length > 8 && (
-              <View style={styles.moreProperties}>
-                <Text style={styles.moreText}>+{properties.length - 8}</Text>
+              <View style={styles.compactMoreProperties}>
+                <Text style={styles.compactMoreText}>+{properties.length - 8}</Text>
               </View>
             )}
           </View>
@@ -101,11 +101,11 @@ export default function PlayerPanel({
 }
 
 const styles = StyleSheet.create({
-  container: {
+  compactContainer: {
     backgroundColor: '#334155',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
+    borderRadius: 8,
+    padding: 8,
+    marginBottom: 6,
     borderWidth: 2,
     borderColor: 'transparent',
   },
@@ -117,120 +117,120 @@ const styles = StyleSheet.create({
     opacity: 0.6,
     backgroundColor: '#7f1d1d',
   },
-  header: {
+  compactHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 6,
   },
-  playerInfo: {
+  compactPlayerInfo: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 6,
   },
   colorIndicator: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
     borderWidth: 2,
     borderColor: '#ffffff40',
   },
-  playerName: {
-    fontSize: 16,
+  compactPlayerName: {
+    fontSize: 14,
     fontWeight: '700',
     color: '#f1f5f9',
   },
-  position: {
+  compactPosition: {
     fontSize: 12,
     color: '#94a3b8',
   },
-  jailIndicator: {
+  compactJailIndicator: {
     backgroundColor: '#dc2626',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
     borderRadius: 4,
   },
-  jailText: {
-    fontSize: 10,
+  compactJailText: {
+    fontSize: 8,
     fontWeight: '700',
     color: '#ffffff',
   },
-  finances: {
-    gap: 8,
-    marginBottom: 12,
+  compactFinances: {
+    gap: 4,
+    marginBottom: 6,
   },
-  cashRow: {
+  compactCashRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 4,
   },
-  cashLabel: {
-    fontSize: 14,
+  compactCashLabel: {
+    fontSize: 12,
     color: '#94a3b8',
   },
-  cashAmount: {
-    fontSize: 16,
+  compactCashAmount: {
+    fontSize: 14,
     fontWeight: '700',
     color: '#22c55e',
   },
-  netWorthRow: {
+  compactNetWorthRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 4,
   },
-  netWorthLabel: {
-    fontSize: 14,
+  compactNetWorthLabel: {
+    fontSize: 12,
     color: '#94a3b8',
   },
-  netWorthContainer: {
+  compactNetWorthContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 4,
   },
-  netWorth: {
-    fontSize: 14,
+  compactNetWorth: {
+    fontSize: 12,
     fontWeight: '600',
     color: '#f1f5f9',
   },
-  netWorthChange: {
-    fontSize: 12,
+  compactNetWorthChange: {
+    fontSize: 10,
     fontWeight: '600',
   },
-  propertiesContainer: {
-    marginTop: 8,
+  compactPropertiesContainer: {
+    marginTop: 4,
   },
-  propertiesTitle: {
-    fontSize: 12,
+  compactPropertiesTitle: {
+    fontSize: 10,
     fontWeight: '600',
     color: '#94a3b8',
-    marginBottom: 8,
+    marginBottom: 4,
   },
-  propertiesGrid: {
+  compactPropertiesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 4,
+    gap: 2,
   },
-  propertyRect: {
-    width: 16,
-    height: 12,
+  compactPropertyRect: {
+    width: 12,
+    height: 8,
     borderRadius: 2,
     borderWidth: 1,
     borderColor: '#ffffff40',
   },
-  mortgagedRect: {
+  compactMortgagedRect: {
     borderColor: '#ef4444',
     borderWidth: 2,
   },
-  moreProperties: {
-    width: 16,
-    height: 12,
+  compactMoreProperties: {
+    width: 12,
+    height: 8,
     borderRadius: 2,
     backgroundColor: '#64748b',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  moreText: {
-    fontSize: 8,
+  compactMoreText: {
+    fontSize: 6,
     color: '#ffffff',
     fontWeight: '600',
   },

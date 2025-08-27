@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, Modal, Pressable, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Modal, Pressable, ScrollView, Animated } from 'react-native';
 import { X, Chrome as Home, DollarSign, TrendingUp } from 'lucide-react-native';
 import { GameModes, type Property, type Player } from '@/types/game';
 
@@ -10,6 +10,7 @@ interface PropertyCardProps {
   onAction: () => void;
   currentPlayer?: Player;
   gameMode: GameModes;
+  hideCloseButton?: boolean;
 }
 
 export default function PropertyCard({
@@ -18,11 +19,39 @@ export default function PropertyCard({
   onClose,
   onAction,
   currentPlayer,
-  gameMode
+  gameMode,
+  hideCloseButton = false
 }: PropertyCardProps) {
+  const fadeAnim = React.useRef(new Animated.Value(0)).current;
+
+  React.useEffect(() => {
+    if (visible) {
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    } else {
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 150,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [visible]);
+
   const getActionButtonText = (): string => {
-    if (!currentPlayer || property.ownerId !== currentPlayer.id) {
-      return property.ownerId ? 'Owned by Another Player' : 'Purchase Property';
+    if (!property.ownerId) {
+      return `Buy for $${property.price}`;
+    }
+    
+    if (property.ownerId !== currentPlayer?.id) {
+      const rent = getCurrentRent();
+      return `Pay Rent $${rent}`;
+    }
+    
+    if (property.ownerId === currentPlayer?.id) {
+      return 'Done';
     }
     
     switch (gameMode) {
@@ -45,10 +74,11 @@ export default function PropertyCard({
   };
 
   const canPerformAction = (): boolean => {
-    if (!currentPlayer) return false;
+    if (!currentPlayer) return true;
     
-    if (!property.ownerId) return true;
-    if (property.ownerId !== currentPlayer.id) return false;
+    if (!property.ownerId) return currentPlayer.cash >= (property.price || 0);
+    if (property.ownerId !== currentPlayer.id) return true; // Can pay rent
+    if (property.ownerId === currentPlayer.id) return true; // Own property
     
     switch (gameMode) {
       case GameModes.MORTGAGE:
@@ -81,9 +111,16 @@ export default function PropertyCard({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade">
-      <View style={styles.overlay}>
-        <View style={styles.card}>
+    <Modal visible={visible} transparent animationType="none">
+      <Animated.View style={[styles.overlay, { opacity: fadeAnim }]}>
+        <Animated.View style={[styles.card, { 
+          transform: [{ 
+            scale: fadeAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [0.8, 1]
+            })
+          }]
+        }]}>
           <View style={styles.header}>
             <View style={styles.titleSection}>
               {property.type === 'street' && property.color && (
@@ -92,9 +129,11 @@ export default function PropertyCard({
               <Text style={styles.propertyName}>{property.name}</Text>
               <Text style={styles.propertyType}>{property.type.toUpperCase()}</Text>
             </View>
-            <Pressable style={styles.closeButton} onPress={onClose}>
-              <X size={20} color="#f1f5f9" />
-            </Pressable>
+            {!hideCloseButton && (
+              <Pressable style={styles.closeButton} onPress={onClose}>
+                <X size={20} color="#f1f5f9" />
+              </Pressable>
+            )}
           </View>
 
           <ScrollView style={styles.content}>
@@ -234,8 +273,8 @@ export default function PropertyCard({
               </Text>
             </Pressable>
           </View>
-        </View>
-      </View>
+        </Animated.View>
+      </Animated.View>
     </Modal>
   );
 }

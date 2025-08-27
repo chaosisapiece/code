@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, TextInput, Alert } from 'react-native';
+import { View, Text, StyleSheet, Pressable, TextInput, Alert, Switch } from 'react-native';
 import { Dice1, Dice6, Menu, TrendingUp, Chrome as Home, Hammer, Wrench } from 'lucide-react-native';
 import { GameModes, type Player, type GameState } from '@/types/game';
 
@@ -7,26 +7,31 @@ interface GameControlsProps {
   currentPlayer?: Player;
   gameState: GameState;
   gameMode: GameModes;
+  manualDiceEnabled?: boolean;
+  hasRolled?: boolean;
   onRollDice: () => void;
   onEndTurn: () => void;
   onModeChange: (mode: GameModes) => void;
+  onManualRoll?: (value: number) => void;
 }
 
 export default function GameControls({
   currentPlayer,
   gameState,
   gameMode,
+  manualDiceEnabled = false,
+  hasRolled = false,
   onRollDice,
   onEndTurn,
   onModeChange
+  onManualRoll
 }: GameControlsProps) {
-  const [showMenu, setShowMenu] = useState(false);
   const [manualDice, setManualDice] = useState('');
 
   const handleManualRoll = () => {
     const roll = parseInt(manualDice);
     if (roll >= 2 && roll <= 12) {
-      onRollDice();
+      onManualRoll?.(roll);
       setManualDice('');
     } else {
       Alert.alert('Invalid Roll', 'Please enter a number between 2 and 12');
@@ -45,93 +50,92 @@ export default function GameControls({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Game Controls</Text>
-        <Pressable
-          style={styles.menuButton}
-          onPress={() => setShowMenu(!showMenu)}
-        >
-          <Menu size={20} color="#f1f5f9" />
-        </Pressable>
-      </View>
+      <Text style={styles.title}>Controls</Text>
 
       <View style={styles.turnInfo}>
-        <Text style={styles.turnLabel}>Current Player</Text>
-        <Text style={styles.currentPlayerName}>
-          {currentPlayer?.name || 'None'}
-        </Text>
-        <Text style={styles.turnNumber}>
-          Turn {gameState.turn} • Round {gameState.round}
-        </Text>
+        <View style={styles.playerRow}>
+          <View style={[styles.playerIndicator, { backgroundColor: currentPlayer?.color || '#64748b' }]} />
+          <Text style={styles.currentPlayerName}>{currentPlayer?.name || 'None'}</Text>
+        </View>
+        <Text style={styles.turnNumber}>T{gameState.turn} • R{gameState.round}</Text>
       </View>
 
       <View style={styles.diceSection}>
-        <Text style={styles.sectionTitle}>Dice Roll</Text>
         {gameState.lastRoll && (
           <View style={styles.lastRoll}>
             <Text style={styles.lastRollText}>
-              Last Roll: {gameState.lastRoll.join(' + ')} = {gameState.lastRoll.reduce((a, b) => a + b, 0)}
+              {gameState.lastRoll.join(' + ')} = {gameState.lastRoll.reduce((a, b) => a + b, 0)}
             </Text>
             {gameState.doublesCount > 0 && (
               <Text style={styles.doublesText}>
-                Doubles: {gameState.doublesCount}
+                Doubles x{gameState.doublesCount}
               </Text>
             )}
           </View>
         )}
         
         <View style={styles.diceControls}>
-          <Pressable style={styles.rollButton} onPress={onRollDice}>
-            <Dice6 size={20} color="#ffffff" />
-            <Text style={styles.rollButtonText}>Roll Dice</Text>
-          </Pressable>
-          
-          <TextInput
-            style={styles.manualInput}
-            value={manualDice}
-            onChangeText={setManualDice}
-            placeholder="2-12"
-            keyboardType="numeric"
-            placeholderTextColor="#64748b"
-          />
-          <Pressable style={styles.manualButton} onPress={handleManualRoll}>
-            <Text style={styles.manualButtonText}>Manual</Text>
-          </Pressable>
+          {!manualDiceEnabled ? (
+            <Pressable 
+              style={[styles.rollButton, hasRolled && styles.disabledButton]} 
+              onPress={hasRolled ? undefined : onRollDice}
+              disabled={hasRolled}
+            >
+              <Dice6 size={18} color="#ffffff" />
+              <Text style={styles.rollButtonText}>
+                {hasRolled ? 'Rolled' : 'Roll'}
+              </Text>
+            </Pressable>
+          ) : (
+            <View style={styles.manualDiceContainer}>
+              <TextInput
+                style={styles.manualInput}
+                value={manualDice}
+                onChangeText={setManualDice}
+                placeholder="2-12"
+                keyboardType="numeric"
+                placeholderTextColor="#64748b"
+              />
+              <Pressable style={styles.manualButton} onPress={handleManualRoll}>
+                <Text style={styles.manualButtonText}>Roll</Text>
+              </Pressable>
+            </View>
+          )}
         </View>
       </View>
 
       <View style={styles.modesSection}>
-        <Text style={styles.sectionTitle}>Action Modes</Text>
+        <Text style={styles.sectionTitle}>Actions</Text>
         <View style={styles.modesGrid}>
           <Pressable
             style={getModeButtonStyle(GameModes.NORMAL)}
             onPress={() => onModeChange(GameModes.NORMAL)}
           >
-            <Home size={16} color={gameMode === GameModes.NORMAL ? '#ffffff' : '#94a3b8'} />
-            <Text style={getModeButtonTextStyle(GameModes.NORMAL)}>Normal</Text>
+            <Home size={14} color={gameMode === GameModes.NORMAL ? '#ffffff' : '#94a3b8'} />
+            <Text style={getModeButtonTextStyle(GameModes.NORMAL)}>View</Text>
           </Pressable>
           
           <Pressable
             style={getModeButtonStyle(GameModes.MORTGAGE)}
             onPress={() => onModeChange(GameModes.MORTGAGE)}
           >
-            <TrendingUp size={16} color={gameMode === GameModes.MORTGAGE ? '#ffffff' : '#94a3b8'} />
-            <Text style={getModeButtonTextStyle(GameModes.MORTGAGE)}>Mortgage</Text>
+            <TrendingUp size={14} color={gameMode === GameModes.MORTGAGE ? '#ffffff' : '#94a3b8'} />
+            <Text style={getModeButtonTextStyle(GameModes.MORTGAGE)}>Mort.</Text>
           </Pressable>
           
           <Pressable
             style={getModeButtonStyle(GameModes.UNMORTGAGE)}
             onPress={() => onModeChange(GameModes.UNMORTGAGE)}
           >
-            <TrendingUp size={16} color={gameMode === GameModes.UNMORTGAGE ? '#ffffff' : '#94a3b8'} />
-            <Text style={getModeButtonTextStyle(GameModes.UNMORTGAGE)}>Unmortgage</Text>
+            <TrendingUp size={14} color={gameMode === GameModes.UNMORTGAGE ? '#ffffff' : '#94a3b8'} />
+            <Text style={getModeButtonTextStyle(GameModes.UNMORTGAGE)}>Unmort.</Text>
           </Pressable>
           
           <Pressable
             style={getModeButtonStyle(GameModes.BUILD)}
             onPress={() => onModeChange(GameModes.BUILD)}
           >
-            <Hammer size={16} color={gameMode === GameModes.BUILD ? '#ffffff' : '#94a3b8'} />
+            <Hammer size={14} color={gameMode === GameModes.BUILD ? '#ffffff' : '#94a3b8'} />
             <Text style={getModeButtonTextStyle(GameModes.BUILD)}>Build</Text>
           </Pressable>
           
@@ -139,204 +143,197 @@ export default function GameControls({
             style={getModeButtonStyle(GameModes.DEMOLISH)}
             onPress={() => onModeChange(GameModes.DEMOLISH)}
           >
-            <Wrench size={16} color={gameMode === GameModes.DEMOLISH ? '#ffffff' : '#94a3b8'} />
-            <Text style={getModeButtonTextStyle(GameModes.DEMOLISH)}>Demolish</Text>
+            <Wrench size={14} color={gameMode === GameModes.DEMOLISH ? '#ffffff' : '#94a3b8'} />
+            <Text style={getModeButtonTextStyle(GameModes.DEMOLISH)}>Demo.</Text>
           </Pressable>
         </View>
       </View>
 
-      <View style={styles.turnActions}>
-        <Pressable style={styles.endTurnButton} onPress={onEndTurn}>
-          <Text style={styles.endTurnText}>End Turn</Text>
-        </Pressable>
-      </View>
-
       <View style={styles.resources}>
-        <Text style={styles.sectionTitle}>Resources</Text>
         <View style={styles.resourcesRow}>
           <View style={styles.resourceItem}>
+            <Text style={styles.resourceCount}>{gameState.housesRemaining}</Text>
             <Text style={styles.resourceLabel}>Houses</Text>
-            <Text style={styles.resourceCount}>{gameState.housesRemaining}/30</Text>
           </View>
           <View style={styles.resourceItem}>
+            <Text style={styles.resourceCount}>{gameState.hotelsRemaining}</Text>
             <Text style={styles.resourceLabel}>Hotels</Text>
-            <Text style={styles.resourceCount}>{gameState.hotelsRemaining}/12</Text>
           </View>
         </View>
       </View>
+
+      <Pressable style={styles.endTurnButton} onPress={onEndTurn}>
+        <Text style={styles.endTurnText}>End Turn</Text>
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
+    padding: 12,
     backgroundColor: '#334155',
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
+    gap: 12,
   },
   title: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#f1f5f9',
-  },
-  menuButton: {
-    padding: 8,
-    borderRadius: 6,
-    backgroundColor: '#475569',
-  },
-  turnInfo: {
-    backgroundColor: '#1e293b',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 16,
-  },
-  turnLabel: {
-    fontSize: 12,
-    color: '#94a3b8',
-    marginBottom: 4,
-  },
-  currentPlayerName: {
     fontSize: 16,
     fontWeight: '700',
     color: '#f1f5f9',
-    marginBottom: 4,
+    textAlign: 'center',
   },
-  turnNumber: {
-    fontSize: 12,
-    color: '#94a3b8',
-  },
-  diceSection: {
-    marginBottom: 16,
-  },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#f1f5f9',
-    marginBottom: 8,
-  },
-  lastRoll: {
+  turnInfo: {
     backgroundColor: '#1e293b',
     borderRadius: 6,
     padding: 8,
-    marginBottom: 8,
+  },
+  playerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 4,
+  },
+  playerIndicator: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#ffffff40',
+  },
+  currentPlayerName: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#f1f5f9',
+  },
+  turnNumber: {
+    fontSize: 11,
+    color: '#94a3b8',
+  },
+  sectionTitle: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#f1f5f9',
+    marginBottom: 6,
+  },
+  lastRoll: {
+    backgroundColor: '#1e293b',
+    borderRadius: 4,
+    padding: 6,
+    marginBottom: 6,
   },
   lastRollText: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '600',
     color: '#f1f5f9',
   },
   doublesText: {
-    fontSize: 12,
+    fontSize: 10,
     color: '#fbbf24',
     marginTop: 4,
   },
   diceControls: {
-    flexDirection: 'row',
-    gap: 8,
-    alignItems: 'center',
+    // No changes needed
   },
   rollButton: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#059669',
-    borderRadius: 8,
-    padding: 12,
-    gap: 8,
+    borderRadius: 6,
+    padding: 10,
+    gap: 6,
   },
   rollButtonText: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '600',
     color: '#ffffff',
   },
+  manualDiceContainer: {
+    flexDirection: 'row',
+    gap: 6,
+  },
   manualInput: {
-    width: 60,
+    flex: 1,
     backgroundColor: '#1e293b',
-    borderRadius: 6,
-    padding: 8,
+    borderRadius: 4,
+    padding: 6,
     color: '#f1f5f9',
     textAlign: 'center',
-    fontSize: 12,
+    fontSize: 11,
   },
   manualButton: {
     backgroundColor: '#7c3aed',
-    borderRadius: 6,
-    padding: 8,
+    borderRadius: 4,
+    padding: 6,
+    paddingHorizontal: 12,
   },
   manualButtonText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
     color: '#ffffff',
-  },
-  modesSection: {
-    marginBottom: 16,
   },
   modesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: 4,
+  },
+  disabledButton: {
+    backgroundColor: '#6b7280',
+    opacity: 0.6,
   },
   modeButton: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#1e293b',
-    borderRadius: 6,
-    padding: 8,
-    gap: 6,
+    borderRadius: 4,
+    padding: 6,
+    gap: 4,
     borderWidth: 2,
     borderColor: 'transparent',
+    flex: 1,
+    minWidth: '48%',
   },
   activeModeButton: {
     backgroundColor: '#3b82f6',
     borderColor: '#60a5fa',
   },
   modeButtonText: {
-    fontSize: 12,
+    fontSize: 10,
     fontWeight: '600',
     color: '#94a3b8',
   },
   activeModeButtonText: {
     color: '#ffffff',
   },
-  turnActions: {
-    marginBottom: 16,
-  },
-  endTurnButton: {
-    backgroundColor: '#dc2626',
-    borderRadius: 8,
-    padding: 12,
-    alignItems: 'center',
-  },
-  endTurnText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#ffffff',
-  },
   resources: {
     backgroundColor: '#1e293b',
-    borderRadius: 8,
-    padding: 12,
+    borderRadius: 6,
+    padding: 8,
   },
   resourcesRow: {
     flexDirection: 'row',
-    gap: 16,
+    justifyContent: 'space-around',
   },
   resourceItem: {
-    flex: 1,
+    alignItems: 'center',
   },
   resourceLabel: {
-    fontSize: 12,
+    fontSize: 10,
     color: '#94a3b8',
   },
   resourceCount: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '600',
     color: '#f1f5f9',
+  },
+  endTurnButton: {
+    backgroundColor: '#dc2626',
+    borderRadius: 6,
+    padding: 10,
+    alignItems: 'center',
+  },
+  endTurnText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#ffffff',
   },
 });

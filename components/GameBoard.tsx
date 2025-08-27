@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Animated } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import PropertyRibbon from './PropertyRibbon';
 import PlayerPiece from './PlayerPiece';
@@ -12,6 +12,7 @@ interface GameBoardProps {
   gameMode: GameModes;
   onPropertyClick: (property: Property) => void;
   onPropertyAction: (property: Property) => void;
+  animatedPosition?: Animated.Value;
 }
 
 export default function GameBoard({ 
@@ -20,14 +21,25 @@ export default function GameBoard({
   currentPlayer, 
   gameMode,
   onPropertyClick, 
-  onPropertyAction 
+  onPropertyAction,
+  animatedPosition
 }: GameBoardProps) {
+  // Correct Monopoly board layout - clockwise from GO (bottom-right)
+  const boardLayout = {
+    bottom: [0, 39, 37, 36, 34, 32, 31, 29, 28, 26, 20], // GO to FREE PARKING (right to left)
+    left: [21, 23, 24, 25, 27, 28, 30], // After FREE PARKING (bottom to top)
+    top: [30, 32, 33, 34, 36, 37, 38, 39, 1, 3, 10], // GO TO JAIL to JAIL (left to right)
+    right: [11, 13, 14, 16, 18, 19] // After JAIL (top to bottom)
+  };
+
   const getPropertyStyle = (property: Property, position: number) => {
     const isHighlighted = getPropertyHighlight(property);
-    const baseStyle = position <= 10 ? styles.bottomProperty :
-                     position <= 20 ? styles.rightProperty :
-                     position <= 30 ? styles.topProperty :
-                     styles.leftProperty;
+    
+    let baseStyle;
+    if (boardLayout.bottom.includes(position)) baseStyle = styles.bottomProperty;
+    else if (boardLayout.right.includes(position)) baseStyle = styles.rightProperty;
+    else if (boardLayout.top.includes(position)) baseStyle = styles.topProperty;
+    else baseStyle = styles.leftProperty;
     
     return [
       baseStyle,
@@ -155,6 +167,8 @@ export default function GameBoard({
             key={player.id}
             player={player}
             isCurrentPlayer={currentPlayer?.id === player.id}
+            position="property"
+            index={playersOnProperty.indexOf(player)}
           />
         ))}
       </Pressable>
@@ -173,6 +187,8 @@ export default function GameBoard({
             key={player.id}
             player={player}
             isCurrentPlayer={currentPlayer?.id === player.id}
+            position="corner"
+            index={players.filter(p => p.position === position).indexOf(player)}
           />
         ))}
       </LinearGradient>
@@ -188,26 +204,30 @@ export default function GameBoard({
       
       {/* Bottom row */}
       <View style={styles.bottomRow}>
-        {renderCorner(0, 'GO')}
-        {properties.filter(p => p.position >= 1 && p.position <= 9).map(renderProperty)}
-        {renderCorner(10, 'JAIL')}
-      </View>
-      
-      {/* Right column */}
-      <View style={styles.rightColumn}>
-        {properties.filter(p => p.position >= 11 && p.position <= 19).map(renderProperty)}
-      </View>
-      
-      {/* Top row */}
-      <View style={styles.topRow}>
-        {renderCorner(20, 'FREE PARKING')}
-        {properties.filter(p => p.position >= 21 && p.position <= 29).map(renderProperty)}
-        {renderCorner(30, 'GO TO JAIL')}
+        {[0, 39, 37, 36, 34, 32, 31, 29, 28, 26, 20].map(pos => 
+          pos === 0 ? renderCorner(0, 'GO') :
+          pos === 20 ? renderCorner(20, 'FREE PARKING') :
+          renderProperty(properties.find(p => p.position === pos)!)
+        )}
       </View>
       
       {/* Left column */}
       <View style={styles.leftColumn}>
-        {properties.filter(p => p.position >= 31 && p.position <= 39).map(renderProperty)}
+        {[21, 23, 24, 25, 27, 28].map(pos => renderProperty(properties.find(p => p.position === pos)!))}
+      </View>
+      
+      {/* Top row */}
+      <View style={styles.topRow}>
+        {[30, 32, 33, 35, 37, 38, 2, 3, 5, 8, 10].map(pos => 
+          pos === 30 ? renderCorner(30, 'GO TO JAIL') :
+          pos === 10 ? renderCorner(10, 'JAIL') :
+          renderProperty(properties.find(p => p.position === pos)!)
+        )}
+      </View>
+      
+      {/* Right column */}
+      <View style={styles.rightColumn}>
+        {[11, 13, 14, 16, 18, 19].map(pos => renderProperty(properties.find(p => p.position === pos)!))}
       </View>
     </View>
   );
@@ -368,7 +388,7 @@ const styles = StyleSheet.create({
   housesContainer: {
     flexDirection: 'row',
     position: 'absolute',
-    bottom: 2,
+    bottom: 16,
     gap: 1,
   },
   house: {
@@ -379,7 +399,7 @@ const styles = StyleSheet.create({
   },
   hotelsContainer: {
     position: 'absolute',
-    bottom: 2,
+    bottom: 16,
   },
   hotel: {
     width: 12,

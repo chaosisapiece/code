@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Animated } from 'react-native';
 import { GameModes, type Player, type Property, type GameState, type TradeOffer } from '@/types/game';
 import { getDefaultBoard } from '@/data/defaultBoard';
 import { getDefaultPlayers } from '@/data/defaultPlayers';
@@ -20,10 +21,35 @@ export function useGameState() {
   const [gameMode, setGameMode] = useState<GameModes>(GameModes.NORMAL);
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
   const [tradingPlayers, setTradingPlayers] = useState<{ giver: Player; receiver: Player } | null>(null);
+  const [hasRolled, setHasRolled] = useState(false);
+  const [showPropertyAction, setShowPropertyAction] = useState(false);
+  const animatedPosition = new Animated.Value(0);
 
   const currentPlayer = players[currentPlayerIndex];
 
+  const initializeGame = (gamePlayers: Player[]) => {
+    setPlayers(gamePlayers);
+    setCurrentPlayerIndex(0);
+    setGameState({
+      id: 'game-1',
+      phase: 'playing',
+      turn: 1,
+      round: 1,
+      doublesCount: 0,
+      housesRemaining: 30,
+      hotelsRemaining: 12,
+    });
+    setProperties(getDefaultBoard().properties);
+    setGameMode(GameModes.NORMAL);
+    setHasRolled(false);
+    setShowPropertyAction(false);
+    setSelectedProperty(null);
+    setTradingPlayers(null);
+  };
+
   const rollDice = () => {
+    if (hasRolled) return;
+    
     const die1 = Math.floor(Math.random() * 6) + 1;
     const die2 = Math.floor(Math.random() * 6) + 1;
     const total = die1 + die2;
@@ -35,24 +61,38 @@ export function useGameState() {
       doublesCount: isDoubles ? prev.doublesCount + 1 : 0,
     }));
 
+    setHasRolled(true);
+
     // Move player
-    movePlayer(currentPlayer.id, total);
+    movePlayerAnimated(currentPlayer.id, total);
 
     // Handle doubles and jail logic
     if (isDoubles && gameState.doublesCount >= 2) {
       // Go to jail on third doubles
       sendPlayerToJail(currentPlayer.id);
+      setHasRolled(false);
     } else if (!isDoubles) {
       // End turn if not doubles
-      setTimeout(endTurn, 1500);
+      setTimeout(() => {
+        setHasRolled(false);
+      }, 2000);
     }
   };
 
-  const movePlayer = (playerId: string, spaces: number) => {
+  const movePlayerAnimated = (playerId: string, spaces: number) => {
     setPlayers(prev => prev.map(player => {
       if (player.id === playerId) {
         const newPosition = (player.position + spaces) % 40;
         const passedGo = player.position + spaces >= 40;
+        
+        // Trigger property action after movement
+        setTimeout(() => {
+          const landedProperty = properties.find(p => p.position === newPosition);
+          if (landedProperty) {
+            setSelectedProperty(landedProperty);
+            setShowPropertyAction(true);
+          }
+        }, 1000);
         
         return {
           ...player,
@@ -79,6 +119,10 @@ export function useGameState() {
   };
 
   const endTurn = () => {
+    setHasRolled(false);
+    setShowPropertyAction(false);
+    setSelectedProperty(null);
+    
     setCurrentPlayerIndex(prev => {
       const nextIndex = (prev + 1) % players.length;
       if (nextIndex === 0) {
@@ -294,11 +338,16 @@ export function useGameState() {
   return {
     gameState,
     players,
+    setPlayers,
     properties,
     currentPlayer,
     gameMode,
     selectedProperty,
     tradingPlayers,
+    hasRolled,
+    showPropertyAction,
+    animatedPosition,
+    initializeGame,
     rollDice,
     endTurn,
     purchaseProperty,
@@ -309,6 +358,7 @@ export function useGameState() {
     demolishBuilding,
     setGameMode,
     setSelectedProperty,
+    setShowPropertyAction,
     initiateTrade,
     closeTrade,
     executeTrade,
